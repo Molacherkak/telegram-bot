@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # Main Telegram Downloader Bot
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: telegram_downloader_bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./downloads:/app/downloads
+      - ./data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+    networks:
+      - bot_network
+
+  # Optional: Local Telegram Bot API Server
+  # Enables direct uploads up to 2000 MB (2 GB)
+  # To use: set TELEGRAM_LOCAL_API=true and TELEGRAM_API_BASE=http://telegram-bot-api:8081 in .env
+  telegram-bot-api:
+    image: aiogram/telegram-bot-api:latest
+    container_name: telegram_bot_api_server
+    restart: unless-stopped
+    environment:
+      TELEGRAM_API_ID: "${TELEGRAM_API_ID:-}"
+      TELEGRAM_API_HASH: "${TELEGRAM_API_HASH:-}"
+      TELEGRAM_LOCAL: "1"
+      TELEGRAM_STAT: "1"
+    volumes:
+      - telegram_api_data:/var/lib/telegram-bot-api
+      - ./downloads:/app/downloads
+    ports:
+      - "8081:8081"
+    networks:
+      - bot_network
+    profiles:
+      - local-api
+
+networks:
+  bot_network:
+    driver: bridge
+
+volumes:
+  telegram_api_data:

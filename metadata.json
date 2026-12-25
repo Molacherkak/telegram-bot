@@ -1,0 +1,6 @@
+{
+  "name": "Telegram Personal Downloader Bot",
+  "description": "ربات تلگرام دانلودر شخصی با yt-dlp، سیستم هوشمند تفکیک حجم <=50MB مستقیم و >50MB از طریق Cloudflare R2، کش خودکار و رابط کاربری فارسی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
