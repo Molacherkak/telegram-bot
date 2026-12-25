@@ -1,19 +1,98 @@
-import React, { useState } from 'react';
-import { Copy, Check, ShieldCheck, AlertCircle, Info, Key, Server, Cloud } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Copy, Check, ShieldCheck, AlertCircle, Key, Server, Cloud, RotateCcw } from 'lucide-react';
+
+const STORAGE_KEY = 'telegram_downloader_env_form_v1';
+
+interface EnvFormState {
+  botToken: string;
+  userId: string;
+  limitMb: string;
+  r2Endpoint: string;
+  r2AccessKey: string;
+  r2SecretKey: string;
+  r2Bucket: string;
+  r2PublicUrl: string;
+  localApi: boolean;
+  apiBase: string;
+  concurrency: string;
+}
+
+const DEFAULT_FORM_STATE: EnvFormState = {
+  botToken: '123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ',
+  userId: '123456789',
+  limitMb: '50',
+  r2Endpoint: 'https://<ACCOUNT_ID>.r2.cloudflarestorage.com',
+  r2AccessKey: 'your_r2_access_key',
+  r2SecretKey: 'your_r2_secret_key',
+  r2Bucket: 'my-downloader-temp',
+  r2PublicUrl: 'https://pub-<hash>.r2.dev',
+  localApi: false,
+  apiBase: 'http://telegram-bot-api:8081',
+  concurrency: '1',
+};
+
+function loadSavedFormState(): EnvFormState {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_FORM_STATE;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return DEFAULT_FORM_STATE;
+    return {
+      botToken: typeof parsed.botToken === 'string' ? parsed.botToken : DEFAULT_FORM_STATE.botToken,
+      userId: typeof parsed.userId === 'string' ? parsed.userId : DEFAULT_FORM_STATE.userId,
+      limitMb: typeof parsed.limitMb === 'string' ? parsed.limitMb : DEFAULT_FORM_STATE.limitMb,
+      r2Endpoint: typeof parsed.r2Endpoint === 'string' ? parsed.r2Endpoint : DEFAULT_FORM_STATE.r2Endpoint,
+      r2AccessKey: typeof parsed.r2AccessKey === 'string' ? parsed.r2AccessKey : DEFAULT_FORM_STATE.r2AccessKey,
+      r2SecretKey: typeof parsed.r2SecretKey === 'string' ? parsed.r2SecretKey : DEFAULT_FORM_STATE.r2SecretKey,
+      r2Bucket: typeof parsed.r2Bucket === 'string' ? parsed.r2Bucket : DEFAULT_FORM_STATE.r2Bucket,
+      r2PublicUrl: typeof parsed.r2PublicUrl === 'string' ? parsed.r2PublicUrl : DEFAULT_FORM_STATE.r2PublicUrl,
+      localApi: typeof parsed.localApi === 'boolean' ? parsed.localApi : DEFAULT_FORM_STATE.localApi,
+      apiBase: typeof parsed.apiBase === 'string' ? parsed.apiBase : DEFAULT_FORM_STATE.apiBase,
+      concurrency: typeof parsed.concurrency === 'string' ? parsed.concurrency : DEFAULT_FORM_STATE.concurrency,
+    };
+  } catch {
+    return DEFAULT_FORM_STATE;
+  }
+}
 
 export const EnvGenerator: React.FC = () => {
-  const [botToken, setBotToken] = useState('123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ');
-  const [userId, setUserId] = useState('123456789');
-  const [limitMb, setLimitMb] = useState('50');
-  const [r2Endpoint, setR2Endpoint] = useState('https://<ACCOUNT_ID>.r2.cloudflarestorage.com');
-  const [r2AccessKey, setR2AccessKey] = useState('your_r2_access_key');
-  const [r2SecretKey, setR2SecretKey] = useState('your_r2_secret_key');
-  const [r2Bucket, setR2Bucket] = useState('my-downloader-temp');
-  const [r2PublicUrl, setR2PublicUrl] = useState('https://pub-<hash>.r2.dev');
-  const [localApi, setLocalApi] = useState(false);
-  const [apiBase, setApiBase] = useState('http://telegram-bot-api:8081');
-  const [concurrency, setConcurrency] = useState('1');
+  const [form, setForm] = useState<EnvFormState>(loadSavedFormState);
   const [copied, setCopied] = useState(false);
+
+  const {
+    botToken,
+    userId,
+    limitMb,
+    r2Endpoint,
+    r2AccessKey,
+    r2SecretKey,
+    r2Bucket,
+    r2PublicUrl,
+    localApi,
+    apiBase,
+    concurrency,
+  } = form;
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(form));
+    } catch {
+      // Ignore storage quota or private browsing errors
+    }
+  }, [form]);
+
+  const updateField = <K extends keyof EnvFormState>(key: K, value: EnvFormState[K]) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleReset = () => {
+    setForm(DEFAULT_FORM_STATE);
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const generatedEnv = `# Telegram Bot Configuration
 BOT_TOKEN=${botToken}
@@ -57,11 +136,21 @@ DATA_DIR=./data
   return (
     <div className="space-y-6 text-right" dir="rtl">
       {/* Header */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <h2 className="text-lg font-bold text-white mb-1">سازنده تعاملی فایل پیکربندی (.env Generator)</h2>
-        <p className="text-xs text-slate-400 leading-relaxed">
-          مشخصات خود را در فرم زیر وارد کنید تا فایل <code>.env</code> نهایی با فرمت دقیق و اعتبارسنجی شده آماده شود:
-        </p>
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-white mb-1">سازنده تعاملی فایل پیکربندی (.env Generator)</h2>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            مشخصات خود را در فرم زیر وارد کنید تا فایل <code>.env</code> نهایی با فرمت دقیق و اعتبارسنجی شده آماده شود (مقادیر به‌صورت خودکار در مرورگر شما ذخیره می‌شوند):
+          </p>
+        </div>
+        <button
+          onClick={handleReset}
+          className="self-start sm:self-center flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer shrink-0"
+          title="پاک کردن مقادیر ذخیره‌شده و بازگشت به پیش‌فرض"
+        >
+          <RotateCcw size={13} />
+          <span>بازنشانی فرم</span>
+        </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -80,7 +169,7 @@ DATA_DIR=./data
               <input
                 type="text"
                 value={botToken}
-                onChange={(e) => setBotToken(e.target.value)}
+                onChange={(e) => updateField('botToken', e.target.value)}
                 className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500 font-mono text-xs"
               />
             </div>
@@ -90,7 +179,7 @@ DATA_DIR=./data
               <input
                 type="text"
                 value={userId}
-                onChange={(e) => setUserId(e.target.value)}
+                onChange={(e) => updateField('userId', e.target.value)}
                 className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500 font-mono text-xs"
               />
               <span className="text-[10px] text-slate-500 mt-0.5 block">از طریق @userinfobot دریافت نمایید.</span>
@@ -110,7 +199,7 @@ DATA_DIR=./data
               <input
                 type="text"
                 value={r2Endpoint}
-                onChange={(e) => setR2Endpoint(e.target.value)}
+                onChange={(e) => updateField('r2Endpoint', e.target.value)}
                 className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500 font-mono text-xs"
               />
             </div>
@@ -120,7 +209,7 @@ DATA_DIR=./data
               <input
                 type="text"
                 value={r2AccessKey}
-                onChange={(e) => setR2AccessKey(e.target.value)}
+                onChange={(e) => updateField('r2AccessKey', e.target.value)}
                 className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500 font-mono text-xs"
               />
             </div>
@@ -130,7 +219,7 @@ DATA_DIR=./data
               <input
                 type="password"
                 value={r2SecretKey}
-                onChange={(e) => setR2SecretKey(e.target.value)}
+                onChange={(e) => updateField('r2SecretKey', e.target.value)}
                 className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500 font-mono text-xs"
               />
             </div>
@@ -140,7 +229,7 @@ DATA_DIR=./data
               <input
                 type="text"
                 value={r2Bucket}
-                onChange={(e) => setR2Bucket(e.target.value)}
+                onChange={(e) => updateField('r2Bucket', e.target.value)}
                 className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500 font-mono text-xs"
               />
             </div>
@@ -150,7 +239,7 @@ DATA_DIR=./data
               <input
                 type="number"
                 value={limitMb}
-                onChange={(e) => setLimitMb(e.target.value)}
+                onChange={(e) => updateField('limitMb', e.target.value)}
                 className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500 font-mono text-xs"
               />
             </div>
@@ -168,7 +257,7 @@ DATA_DIR=./data
               <input
                 type="checkbox"
                 checked={localApi}
-                onChange={(e) => setLocalApi(e.target.checked)}
+                onChange={(e) => updateField('localApi', e.target.checked)}
                 className="sr-only peer"
               />
               <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
